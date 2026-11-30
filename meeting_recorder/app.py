@@ -293,16 +293,22 @@ class MainWindow(Gtk.ApplicationWindow):
             btn.connect("clicked", lambda _b: self.launch_uri(
                 storage.transcript_path(path).as_uri()))
             hbox.pack_start(btn, False, False, 0)
-            selected = "cloud" if self.cloud_toggle.get_active() else "local"
-            if not (selected == "cloud" and storage.has_cloud_result(path)):
-                retry = Gtk.Button.new_from_icon_name(
-                    "view-refresh-symbolic", Gtk.IconSize.BUTTON)
-                retry.set_tooltip_text(f"Retranscribe using {selected}")
-                retry.set_relief(Gtk.ReliefStyle.NONE)
-                retry.connect("clicked", lambda _b: self.start_transcription(
-                    path, force=True))
-                retry.set_sensitive(not bool(self.transcribe_job))
-                hbox.pack_start(retry, False, False, 0)
+            retry = Gtk.Button.new_from_icon_name(
+                "view-refresh-symbolic", Gtk.IconSize.BUTTON)
+            if self.cloud_toggle.get_active():
+                language = self.app_settings["cloud_language"]
+                retry.set_tooltip_text(
+                    f"Transcribe again in the cloud (language: {language}). "
+                    "Replaces this transcript.")
+            else:
+                retry.set_tooltip_text(
+                    "Transcribe again on this computer. "
+                    "Replaces this transcript.")
+            retry.set_relief(Gtk.ReliefStyle.NONE)
+            retry.connect("clicked", lambda _b: self.start_transcription(
+                path, force=True))
+            retry.set_sensitive(not bool(self.transcribe_job))
+            hbox.pack_start(retry, False, False, 0)
             return
         else:
             btn = Gtk.Button(label="Transcribe")
@@ -583,7 +589,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if self.transcribe_job:
             return
         use_cloud = self.cloud_toggle.get_active()
-        if use_cloud and storage.has_cloud_result(path):
+        if use_cloud and storage.has_cloud_result(path) and not force:
             return
         if use_cloud and not self._ensure_cloud_ready():
             self.transcribe_all_btn.set_active(False)

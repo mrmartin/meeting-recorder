@@ -62,7 +62,11 @@ through every untranscribed recording from newest to oldest — including new
 ones as you record them (it politely waits while a recording is running).
 The selection is remembered across app restarts. A recording it has finished
 is never done again, even if you clear the `.transcribe` cache or move, rename
-or delete the transcript; to redo one, use the button on its row.
+or delete the transcript.
+
+To redo one, press the circular-arrow button on its row. This is the way to fix
+a transcript made in the wrong language: pick the right language in the gear
+menu, then press the button. The new transcript replaces the old one.
 
 Recordings go to `~/Recordings`, with each transcript beside its recording. To
 change either, open the gear button and pick a **Recordings** or **Transcripts**
@@ -110,7 +114,8 @@ last finished part. The key is stored in
 `~/.config/meeting-recorder/settings.json` with user-only permissions.
 Each completed row shows a **Local** or **Cloud** badge for its active
 transcript. Recordings that already completed cloud transcription are skipped
-by later cloud batch runs and cannot accidentally be submitted twice.
+by later **Transcribe all** runs. Only the circular-arrow button on a row
+sends a recording again, and the new cloud result replaces the earlier one.
 
 Uploads go over HTTPS. A plain-HTTP endpoint is refused unless the app is
 launched with `MEETING_REC_ALLOW_INSECURE_CLOUD=1`, which is for local testing

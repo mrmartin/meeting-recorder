@@ -130,12 +130,25 @@ class CloudTests(unittest.TestCase):
         write_wav(cache.work_dir(audio) / "mono.16k.wav", 12.0, [(3.5, 4.5)])
         return audio
 
-    def _transcribe(self, audio):
+    def _transcribe(self, audio, language="en", force=False):
         with mock.patch.object(audio_mod, "probe",
                                return_value=audio_mod.AudioInfo(1, 12.0)), \
                 mock.patch.object(settings, "api_key", return_value="secret"):
-            return run_cloud_pipeline(audio, config.load(None), "en", False,
-                                      Reporter(False))
+            return run_cloud_pipeline(audio, config.load(None), language,
+                                      force, Reporter(False))
+
+    def test_retranscribing_in_another_language_replaces_the_result(self):
+        with tempfile.TemporaryDirectory() as td:
+            audio = self._recording(pathlib.Path(td))
+            self._transcribe(audio)
+            transcript = self._transcribe(audio, "cs", force=True)
+            self.assertEqual(Handler.requests, 2)
+            self.assertIn(b"\r\n\r\ncs\r\n", Handler.request_body)
+            work = cache.work_dir(audio)
+            self.assertEqual([p.name.split(".")[2]
+                              for p in work.glob("cloud.*.srt")], ["cs"])
+            self.assertEqual(len(list(work.glob("asr.*.json"))), 1)
+            self.assertIn("language: cs", transcript.read_text())
 
     def test_long_recording_uploads_in_parts_on_one_timeline(self):
         with tempfile.TemporaryDirectory() as td, \

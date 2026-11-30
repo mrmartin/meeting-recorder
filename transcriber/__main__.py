@@ -150,6 +150,7 @@ def run_cloud_pipeline(audio_path: Path, cfg: dict, language: str,
                                  cloud.ENDPOINT, force)
 
     asr_paths = {}
+    current = set()
     for name, wav in wavs.items():
         label = {"Me": "your channel", "Them": "the remote channel",
                  "mono": "the recording"}[name]
@@ -189,6 +190,7 @@ def run_cloud_pipeline(audio_path: Path, cfg: dict, language: str,
             else:
                 rep.stage("cloud_cache",
                           f"Using saved cloud result for {what}…")
+            current.add(srt_path)
             segments.extend(cloud.parse_srt(srt_path.read_text(), speaker,
                                             start))
 
@@ -202,6 +204,13 @@ def run_cloud_pipeline(audio_path: Path, cfg: dict, language: str,
         asr_path = work / f"asr.{name.lower()}.{tag}.json"
         cache.write_json(asr_path, segments)
         asr_paths[name] = asr_path
+        current.add(asr_path)
+
+    # One cloud result per recording: a repeat run (another language, or
+    # split into different parts) replaces the earlier one.
+    for pattern in ("cloud.*.srt", "asr.*.cloud.*.json"):
+        for old in set(work.glob(pattern)) - current:
+            old.unlink(missing_ok=True)
 
     rep.stage("render", "Building transcript…")
     transcript = render_stage(
